@@ -32,6 +32,7 @@ export function Shell({
 
   const isChatRoute =
     pathname.endsWith("/chats") ||
+    pathname.endsWith("/project-channels") ||
     pathname.endsWith("/group-chat") ||
     pathname.endsWith("/messages") ||
     pathname.endsWith("/announcements");
@@ -42,12 +43,12 @@ export function Shell({
   };
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-brand-bg md:flex-row">
+    <div className="flex h-screen flex-col overflow-hidden md:flex-row [@supports(height:100dvh)]:h-[100dvh]">
       {/* A. Compact vertical navigation rail (desktop/tablet) */}
-      <aside className="relative z-30 hidden w-[74px] shrink-0 flex-col items-center bg-brand-primary py-3.5 text-white md:flex">
+      <aside className="glass relative z-30 hidden w-[74px] shrink-0 flex-col items-center !border-y-0 !border-l-0 border-r py-3.5 text-brand-text md:flex">
         <Link
           href={chatsHref}
-          className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-white text-lg font-bold text-brand-primary transition hover:scale-105"
+          className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-primary to-brand-accent text-lg font-bold text-white shadow-glow transition duration-300 hover:rotate-6 hover:scale-110"
           title="MindCarve Connect"
         >
           M
@@ -69,19 +70,20 @@ export function Shell({
                   setProfileOpen(false);
                 }}
                 title={item.label}
-                className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium transition ${
+                className={`group relative flex w-full flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium transition-all duration-200 ${
                   active
-                    ? "bg-brand-lavender font-semibold text-brand-deep"
-                    : "text-white/85 hover:bg-white/10 hover:text-white"
+                    ? "bg-brand-primary/10 font-semibold text-brand-primary"
+                    : "text-brand-muted hover:bg-white/80 hover:text-brand-text"
                 }`}
               >
-                <Icon size={19} />
+                {active && (
+                  <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 animate-fade-in rounded-r-full bg-gradient-to-b from-brand-primary to-brand-accent" />
+                )}
+                <Icon size={19} className="transition-transform duration-200 group-hover:scale-110" />
                 <span className="truncate">{item.label}</span>
                 {badge ? (
                   <span
-                    className={`absolute right-2 top-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[9px] font-bold ${
-                      active ? "bg-brand-primary text-white" : "bg-brand-lavender text-brand-deep"
-                    }`}
+                    className="absolute right-2 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gradient-to-r from-brand-primary to-brand-accent px-1 text-[9px] font-bold text-white"
                   >
                     {badge}
                   </span>
@@ -91,7 +93,7 @@ export function Shell({
           })}
         </nav>
 
-        <div className="mt-2 flex w-full flex-col items-center gap-2 border-t border-white/15 px-1.5 pt-3">
+        <div className="mt-2 flex w-full flex-col items-center gap-2 border-t border-brand-border px-1.5 pt-3">
           <button
             type="button"
             onClick={() => {
@@ -101,7 +103,7 @@ export function Shell({
             title={area === "Admin" ? "Workspace management" : "Workspace tools"}
             aria-label="Workspace menu"
             className={`flex w-full flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium transition ${
-              menuOpen ? "bg-brand-lavender text-brand-deep" : "text-white/85 hover:bg-white/10 hover:text-white"
+              menuOpen ? "bg-brand-primary/10 text-brand-primary" : "text-brand-muted hover:bg-white/80 hover:text-brand-text"
             }`}
           >
             <SlidersHorizontal size={18} />
@@ -116,7 +118,7 @@ export function Shell({
             }}
             title={`${user.name} (${user.role})`}
             aria-label="Profile menu"
-            className="rounded-full p-0.5 ring-2 ring-white/30 transition hover:ring-white"
+            className="rounded-full p-0.5 ring-2 ring-brand-primary/20 transition hover:ring-brand-primary/60"
           >
             <Avatar name={user.name} size={34} presence="online" />
           </button>
@@ -124,7 +126,7 @@ export function Shell({
 
         {/* Workspace Management / Tools Popover */}
         {menuOpen && (
-          <div className="absolute bottom-16 left-[78px] z-40 w-64 rounded-2xl border border-brand-border bg-white p-3 text-brand-text shadow-pop">
+          <div className="glass-strong absolute bottom-16 left-[78px] z-40 w-64 origin-bottom-left animate-scale-in rounded-2xl p-3 text-brand-text shadow-pop">
             <div className="mb-2 flex items-center justify-between border-b border-brand-border pb-2">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-brand-primary">
@@ -166,7 +168,7 @@ export function Shell({
 
         {/* User Profile Popover */}
         {profileOpen && (
-          <div className="absolute bottom-3 left-[78px] z-40 w-64 rounded-2xl border border-brand-border bg-white p-4 text-brand-text shadow-pop">
+          <div className="glass-strong absolute bottom-3 left-[78px] z-40 w-64 origin-bottom-left animate-scale-in rounded-2xl p-4 text-brand-text shadow-pop">
             <div className="flex items-center gap-3 border-b border-brand-border pb-3">
               <Avatar name={user.name} size={42} presence="online" />
               <div className="min-w-0 flex-1">
@@ -200,7 +202,7 @@ export function Shell({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {!isChatRoute && (
-          <header className="flex items-center justify-between gap-3 border-b border-brand-border bg-white px-4 py-3 sm:px-6">
+          <header className="glass flex items-center justify-between gap-3 !border-x-0 !border-t-0 border-b px-4 py-3 sm:px-6">
             <div className="flex items-center gap-3">
               <Link
                 href={chatsHref}
@@ -232,16 +234,19 @@ export function Shell({
         )}
 
         <main
-          className={`flex-1 bg-brand-bg ${
+          className={`flex-1 ${
             isChatRoute ? "min-h-0 overflow-hidden p-0" : "overflow-y-auto p-4 sm:p-6 lg:p-8"
           }`}
         >
-          {children}
+          {/* key replays the entrance animation on every route change */}
+          <div key={pathname} className={`animate-fade-in ${isChatRoute ? "h-full" : ""}`}>
+            {children}
+          </div>
         </main>
       </div>
 
       {/* Mobile bottom navigation rail */}
-      <nav className="flex shrink-0 items-center justify-around border-t border-brand-border bg-white px-2 py-1.5 md:hidden">
+      <nav className="glass-strong grid shrink-0 grid-cols-6 items-center gap-0.5 !border-x-0 !border-b-0 border-t px-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden">
         {rail.slice(0, 5).map((item) => {
           const active =
             pathname === item.href ||
@@ -252,14 +257,14 @@ export function Shell({
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[10px] font-medium ${
-                active ? "bg-brand-lavender font-semibold text-brand-primary" : "text-brand-muted"
+              className={`relative flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-medium transition-all duration-200 active:scale-95 ${
+                active ? "bg-brand-primary/10 font-semibold text-brand-primary" : "text-brand-muted"
               }`}
             >
-              <Icon size={18} />
-              <span>{item.label}</span>
+              <Icon size={18} className={active ? "animate-scale-in" : ""} />
+              <span className="max-w-full truncate">{item.label}</span>
               {badge ? (
-                <span className="absolute right-1.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[9px] font-bold text-white">
+                <span className="absolute right-[calc(50%-1.1rem)] top-0 grid h-4 min-w-4 place-items-center rounded-full bg-gradient-to-r from-brand-primary to-brand-accent px-1 text-[9px] font-bold text-white">
                   {badge}
                 </span>
               ) : null}
@@ -269,7 +274,9 @@ export function Shell({
         <button
           type="button"
           onClick={() => setMenuOpen((s) => !s)}
-          className="flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[10px] font-medium text-brand-muted"
+          className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-medium transition active:scale-95 ${
+            menuOpen ? "bg-brand-primary/10 text-brand-primary" : "text-brand-muted"
+          }`}
         >
           <SlidersHorizontal size={18} />
           <span>More</span>
@@ -278,9 +285,9 @@ export function Shell({
 
       {/* Mobile More Drawer */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 flex items-end bg-brand-deep/35 md:hidden" onClick={() => setMenuOpen(false)}>
+        <div className="fixed inset-0 z-50 flex animate-fade-in items-end bg-brand-deep/20 md:hidden" onClick={() => setMenuOpen(false)}>
           <div
-            className="w-full rounded-t-3xl border-t border-brand-border bg-white p-5"
+            className="glass-strong w-full animate-slide-up rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -303,7 +310,7 @@ export function Shell({
                     key={item.href}
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-xl border border-brand-border bg-brand-bg px-3 py-2.5 text-xs font-semibold text-brand-text"
+                    className="flex items-center gap-2 rounded-xl border border-white bg-white/70 px-3 py-2.5 text-xs font-semibold text-brand-text transition active:scale-95"
                   >
                     <Icon size={15} className="text-brand-primary" />
                     <span className="truncate">{item.label}</span>
@@ -313,7 +320,7 @@ export function Shell({
               <Link
                 href={profileHref}
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 rounded-xl border border-brand-border bg-brand-bg px-3 py-2.5 text-xs font-semibold text-brand-text"
+                className="flex items-center gap-2 rounded-xl border border-white bg-white/70 px-3 py-2.5 text-xs font-semibold text-brand-text transition active:scale-95"
               >
                 <UserIcon size={15} className="text-brand-primary" />
                 <span>Settings</span>

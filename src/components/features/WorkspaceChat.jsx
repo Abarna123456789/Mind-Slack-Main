@@ -9,11 +9,13 @@ import {
   Download,
   FileText,
   Film,
+  FolderKanban,
   Forward,
   Hash,
   Image as ImageIcon,
   Info,
   Link2,
+  ListChecks,
   Lock,
   Megaphone,
   Mic,
@@ -38,12 +40,25 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, Badge } from "@/components/ui";
 import { allUsers, useCurrentUser } from "@/lib/auth";
-import { loadChatState, saveChatState } from "@/lib/chatStore";
+import { loadChatLists, loadChatState, saveChatLists, saveChatState } from "@/lib/chatStore";
 import { FILES, getUser } from "@/lib/data";
+import { useTasks } from "@/lib/taskStore";
+import { ChatFilterBar, ChatListEditor, listKey } from "./ChatLists";
 import { ChatInfoDrawer } from "./ChatInfoDrawer";
 import { ForwardModal, NewConversationModal } from "./ChatModals";
+import { ProjectTasksPanel } from "./ProjectTasksPanel";
 
 const EMOJIS = ["👍", "❤️", "😂", "🎉", "🔥", "✅", "🚀", "👀"];
+
+const BUILT_IN_FILTERS = [
+  ["all", "All"],
+  ["unread", "Unread"],
+  ["projects", "Project Channels"],
+  ["channels", "Channels"],
+];
+
+const isDesktop = () =>
+  typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
 
 function renderText(text) {
   return text.split(/(@\w+)/g).map((part, i) =>
@@ -140,6 +155,7 @@ export default function WorkspaceChat({
 
   const [chatState, setChatState] = useState(() => loadChatState());
   const { channels, messages: store, dmUnread } = chatState;
+  const [tasks] = useTasks();
 
   const persist = (updater) => {
     setChatState((prev) => {
@@ -160,13 +176,20 @@ export default function WorkspaceChat({
   );
 
   const [filterTab, setFilterTab] = useState(initialFilter);
+  const [chatLists, setChatLists] = useState([]);
+  // null | { mode: "create" } | { mode: "edit", id }
+  const [listEditor, setListEditor] = useState(null);
   const [sidebarQuery, setSidebarQuery] = useState("");
   const [msgQuery, setMsgQuery] = useState("");
   const [showMsgSearch, setShowMsgSearch] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [showTasksDesktop, setShowTasksDesktop] = useState(true);
+  const [showTasksMobile, setShowTasksMobile] = useState(false);
   const [showMobileList, setShowMobileList] = useState(true);
 
-  const [activeId, setActiveId] = useState(initialConvId || "c:c1");
+  const [activeId, setActiveId] = useState(
+    initialConvId || (initialFilter === "projects" ? "c:c5" : "c:c1")
+  );
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -187,6 +210,31 @@ export default function WorkspaceChat({
   const fileInputRef = useRef(null);
   const imageInputRef = useRef(null);
   const endRef = useRef(null);
+
+  // Custom chat lists are stored per user
+  useEffect(() => {
+    if (me?.id) setChatLists(loadChatLists(me.id));
+  }, [me?.id]);
+
+  const updateChatLists = (fn) => {
+    setChatLists((prev) => {
+      const next = fn(prev);
+      saveChatLists(me?.id, next);
+      return next;
+    });
+  };
+
+  const activeList = filterTab.startsWith("list:")
+    ? chatLists.find((l) => listKey(l.id) === filterTab)
+    : null;
+
+  // If the selected list was deleted, fall back to "All"
+  useEffect(() => {
+    if (filterTab.startsWith("list:") && me?.id && !activeList) setFilterTab("all");
+  }, [filterTab, activeList, me?.id]);
+
+  const filterLabel =
+    activeList?.name ?? BUILT_IN_FILTERS.find(([k]) => k === filterTab)?.[1] ?? "All";
 
   // Voice recording timer
   useEffect(() => {
@@ -266,9 +314,10 @@ export default function WorkspaceChat({
     const combined = [...channelItems, ...dmItems];
     return combined
       .filter((item) => {
+        if (activeList) return activeList.convIds.includes(item.id);
         if (filterTab === "unread") return item.unread > 0;
-        if (filterTab === "groups") return item.kind === "channel" && item.channelType === "group";
-        if (filterTab === "channels") return item.kind === "channel" && item.channelType !== "group";
+        if (filterTab === "projects") return item.kind === "channel" && item.channelType === "project";
+        if (filterTab === "channels") return item.kind === "channel" && item.channelType !== "project";
         return true;
       })
       .filter((item) =>
@@ -276,7 +325,7 @@ export default function WorkspaceChat({
           ? true
           : (item.title + " " + item.subtitle + " " + item.preview).toLowerCase().includes(q)
       );
-  }, [channelItems, dmItems, filterTab, sidebarQuery]);
+  }, [channelItems, dmItems, filterTab, activeList, sidebarQuery]);
 
   // Global search across messages and files when query is typed
   const globalSearchHits = useMemo(() => {
@@ -299,12 +348,22 @@ export default function WorkspaceChat({
   useEffect(() => {
     if (initialConvId && allConversations.some((x) => x.id === initialConvId)) {
       setActiveId(initialConvId);
+    } else if (initialFilter === "projects") {
+      const current = allConversations.find((x) => x.id === activeId);
+      if (!current || current.channelType !== "project") {
+        const firstProject = allConversations.find((x) => x.channelType === "project");
+        if (firstProject) setActiveId(firstProject.id);
+      }
     } else if (!allConversations.some((x) => x.id === activeId) && allConversations.length) {
       setActiveId(allConversations[0].id);
     }
-  }, [initialConvId, allConversations, activeId]);
+  }, [initialConvId, initialFilter, allConversations, activeId]);
 
   const active = allConversations.find((x) => x.id === activeId) || allConversations[0];
+  const isProjectChannel = active?.kind === "channel" && active?.channelType === "project";
+  const projectTaskCount = isProjectChannel
+    ? tasks.filter((t) => t.projectId === active.rawId).length
+    : 0;
   const messages = (active && store[active.id]) || [];
   const shown = msgQuery
     ? messages.filter((m) => m.text.toLowerCase().includes(msgQuery.toLowerCase()))
@@ -322,9 +381,42 @@ export default function WorkspaceChat({
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, activeId]);
 
+  const handleSelectFilterTab = (tab) => {
+    setFilterTab(tab);
+    setSidebarQuery("");
+    // On mobile, picking a filter must only filter the list — never open a chat.
+    // (Previously this called selectConversation(), which hid the list and jumped
+    // straight into the first project channel.) On desktop the list and chat are
+    // side by side, so pre-selecting the first project is still helpful.
+    if (tab === "projects" && active?.channelType !== "project" && isDesktop()) {
+      const firstProject = channelItems.find((c) => c.channelType === "project");
+      if (firstProject) setActiveId(firstProject.id);
+    }
+  };
+
+  const saveList = ({ name, convIds }) => {
+    if (listEditor?.mode === "edit") {
+      updateChatLists((ls) => ls.map((l) => (l.id === listEditor.id ? { ...l, name, convIds } : l)));
+      setFilterTab(listKey(listEditor.id));
+    } else {
+      const id = `${Date.now()}`;
+      updateChatLists((ls) => [...ls, { id, name, convIds }]);
+      setFilterTab(listKey(id));
+    }
+    setListEditor(null);
+  };
+
+  const deleteList = () => {
+    if (listEditor?.mode !== "edit") return;
+    updateChatLists((ls) => ls.filter((l) => l.id !== listEditor.id));
+    setFilterTab("all");
+    setListEditor(null);
+  };
+
   const selectConversation = (id) => {
     setActiveId(id);
     setShowMobileList(false);
+    setShowTasksMobile(false);
     setReplyTo(null);
     setEditing(null);
     setPickerFor(null);
@@ -507,7 +599,7 @@ export default function WorkspaceChat({
         ],
       },
     }));
-    setFilterTab("all");
+    setFilterTab(data.type === "project" ? "projects" : "all");
     setActiveId(`c:${id}`);
     setShowMobileList(false);
   };
@@ -537,7 +629,7 @@ export default function WorkspaceChat({
   if (!me) return null;
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden bg-white">
+    <div className="flex h-full min-h-0 overflow-hidden">
       {/* Hidden file inputs for real attachment upload */}
       <input
         ref={fileInputRef}
@@ -554,13 +646,25 @@ export default function WorkspaceChat({
         onChange={(e) => handleUpload(e, "image")}
       />
 
-      {/* B. Chat Sidebar (WhatsApp Web unified conversation list on subtle lavender) */}
+      {/* B. Chat Sidebar (WhatsApp Web unified conversation list, frosted glass) */}
       <aside
         className={`${
           showMobileList ? "flex" : "hidden"
-        } w-full shrink-0 flex-col border-r border-brand-border bg-brand-lavender md:flex md:w-[340px]`}
+        } w-full min-w-0 shrink-0 animate-fade-in flex-col border-r border-brand-border bg-white md:flex md:w-[340px]`}
       >
-        <div className="border-b border-brand-border p-3.5">
+        {listEditor ? (
+          <ChatListEditor
+            key={listEditor.mode === "edit" ? listEditor.id : "new"}
+            initial={listEditor.mode === "edit" ? chatLists.find((l) => l.id === listEditor.id) : null}
+            existingNames={[...BUILT_IN_FILTERS.map(([, l]) => l), ...chatLists.map((l) => l.name)]}
+            conversations={allConversations}
+            onSave={saveList}
+            onDelete={deleteList}
+            onBack={() => setListEditor(null)}
+          />
+        ) : (
+        <>
+        <div className="border-b border-brand-border/70 p-3.5">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="min-w-0">
               <h1 className="truncate text-base font-bold tracking-tight text-brand-deep">
@@ -576,7 +680,7 @@ export default function WorkspaceChat({
                 setNewModalMode("dm");
                 setNewModalOpen(true);
               }}
-              className="inline-flex items-center gap-1 rounded-xl bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-deep"
+              className="btn-primary shrink-0 !rounded-xl !px-3 !py-1.5 !text-xs"
             >
               <Plus size={14} /> New Chat
             </button>
@@ -585,49 +689,58 @@ export default function WorkspaceChat({
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" />
             <input
-              className="input !rounded-full !bg-white !py-2 !pl-8 !text-xs"
-              placeholder="Search chats, people, messages, files..."
+              className="input !rounded-full !py-2 !pl-8 !text-xs"
+              placeholder={
+                filterTab === "all"
+                  ? "Search chats, people, messages, files..."
+                  : `Search in ${filterLabel}...`
+              }
               value={sidebarQuery}
               onChange={(e) => setSidebarQuery(e.target.value)}
             />
           </div>
 
-          <div className="mt-2.5 flex gap-1 rounded-xl border border-brand-border bg-white p-1 text-[11px] font-semibold">
-            {[
-              ["all", "All"],
-              ["unread", "Unread"],
-              ["groups", "Groups"],
-              ["channels", "Channels"],
-            ].map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setFilterTab(k)}
-                className={`flex-1 rounded-lg py-1.5 transition ${
-                  filterTab === k
-                    ? "bg-brand-primary text-white"
-                    : "text-brand-muted hover:bg-brand-lavender hover:text-brand-text"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ChatFilterBar
+            builtIns={BUILT_IN_FILTERS}
+            lists={chatLists}
+            value={filterTab}
+            onSelect={handleSelectFilterTab}
+            onNewList={() => setListEditor({ mode: "create" })}
+            onEditList={(id) => setListEditor({ mode: "edit", id })}
+          />
         </div>
 
         {/* Unified conversation list */}
         <div className="flex-1 overflow-y-auto p-2">
           {unifiedList.length === 0 ? (
-            <div className="p-6 text-center text-xs text-brand-muted">
-              No conversations match your filter.
+            <div className="animate-fade-in p-6 text-center text-xs text-brand-muted">
+              {activeList ? (
+                <>
+                  No chats in <b className="text-brand-text">{activeList.name}</b>
+                  {sidebarQuery ? " match your search." : " yet."}
+                  {!sidebarQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setListEditor({ mode: "edit", id: activeList.id })}
+                      className="mt-2 block w-full font-semibold text-brand-primary hover:underline"
+                    >
+                      Edit list
+                    </button>
+                  )}
+                </>
+              ) : (
+                "No conversations match your filter."
+              )}
             </div>
           ) : (
-            <div className="space-y-0.5">
-              {unifiedList.map((item) => {
+            <div key={filterTab} className="space-y-0.5">
+              {unifiedList.map((item, idx) => {
                 const selected = active?.id === item.id;
                 const Icon =
                   item.channelType === "announcement"
                     ? Megaphone
+                    : item.channelType === "project"
+                    ? FolderKanban
                     : item.channelType === "group"
                     ? UsersRound
                     : Hash;
@@ -637,18 +750,21 @@ export default function WorkspaceChat({
                     key={item.id}
                     type="button"
                     onClick={() => selectConversation(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${
-                      selected ? "bg-brand-primary/15 text-brand-deep" : "hover:bg-white/75"
+                    style={{ animationDelay: `${Math.min(idx, 12) * 25}ms` }}
+                    className={`flex w-full animate-fade-up items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-all duration-200 active:scale-[0.99] ${
+                      selected
+                        ? "bg-white/90 text-brand-deep shadow-card ring-1 ring-brand-primary/15"
+                        : "hover:bg-white/70"
                     }`}
                   >
                     {item.kind === "dm" ? (
                       <Avatar name={item.title} size={42} presence={item.presence} />
                     ) : (
                       <div
-                        className={`grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl ${
+                        className={`grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl transition-colors duration-200 ${
                           selected
-                            ? "bg-brand-primary text-white"
-                            : "border border-brand-border bg-white text-brand-primary"
+                            ? "bg-gradient-to-br from-brand-primary to-brand-accent text-white shadow-glow"
+                            : "border border-white bg-white/80 text-brand-primary shadow-sm"
                         }`}
                       >
                         <Icon size={18} />
@@ -672,7 +788,7 @@ export default function WorkspaceChat({
                         <div className="flex shrink-0 items-center gap-1">
                           {item.muted && <BellOff size={12} className="text-brand-muted" />}
                           {item.unread > 0 && (
-                            <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand-primary px-1 text-[10px] font-bold text-white">
+                            <span className="grid h-4 min-w-4 animate-scale-in place-items-center rounded-full bg-gradient-to-r from-brand-primary to-brand-accent px-1 text-[10px] font-bold text-white">
                               {item.unread}
                             </span>
                           )}
@@ -730,21 +846,23 @@ export default function WorkspaceChat({
             </div>
           )}
         </div>
+        </>
+        )}
       </aside>
 
       {/* C. Main Conversation Window */}
       <section
         className={`${
           showMobileList ? "hidden" : "flex"
-        } min-w-0 flex-1 flex-col bg-brand-bg md:flex`}
+        } min-w-0 flex-1 animate-fade-in flex-col bg-white/20 md:flex`}
       >
         {active ? (
           <>
             {/* Conversation Header */}
-            <header className="flex items-center gap-3 border-b border-brand-border bg-white px-4 py-3">
+            <header className="relative z-10 flex items-center gap-1.5 border-b border-brand-border bg-white px-2 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
               <button
                 type="button"
-                className="rounded-lg p-1.5 text-brand-text hover:bg-brand-lavender md:hidden"
+                className="shrink-0 rounded-lg p-1.5 text-brand-text transition hover:bg-brand-lavender md:hidden"
                 onClick={() => setShowMobileList(true)}
                 aria-label="Back to chats"
               >
@@ -754,14 +872,16 @@ export default function WorkspaceChat({
               <button
                 type="button"
                 onClick={() => setShowInfo((s) => !s)}
-                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3"
               >
                 {active.kind === "dm" ? (
-                  <Avatar name={active.title} size={40} presence={active.presence} />
+                  <Avatar name={active.title} size={38} presence={active.presence} />
                 ) : (
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-lavender text-brand-primary">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-lavender to-white text-brand-primary shadow-sm sm:h-10 sm:w-10">
                     {active.channelType === "announcement" ? (
                       <Megaphone size={18} />
+                    ) : active.channelType === "project" ? (
+                      <FolderKanban size={18} />
                     ) : active.channelType === "group" ? (
                       <UsersRound size={18} />
                     ) : (
@@ -771,16 +891,24 @@ export default function WorkspaceChat({
                 )}
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-bold text-brand-text">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 truncate text-sm font-bold text-brand-text sm:text-base">
                       {active.kind === "dm" || active.channelType === "group"
                         ? active.title
                         : `#${active.title}`}
                     </span>
+                    {/* Type badges only where there is room — on phones they overlapped the actions */}
                     {active.channelType === "announcement" && (
-                      <Badge tone="lavender">Announcements</Badge>
+                      <span className="hidden shrink-0 lg:inline-flex">
+                        <Badge tone="lavender">Announcements</Badge>
+                      </span>
                     )}
-                    {active.isPrivate && <Lock size={12} className="text-brand-primary" />}
+                    {active.channelType === "project" && (
+                      <span className="hidden shrink-0 lg:inline-flex">
+                        <Badge tone="lavender">Project</Badge>
+                      </span>
+                    )}
+                    {active.isPrivate && <Lock size={12} className="shrink-0 text-brand-primary" />}
                   </div>
                   <div className="truncate text-xs text-brand-muted">
                     {typing
@@ -792,7 +920,7 @@ export default function WorkspaceChat({
                 </div>
               </button>
 
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-0.5 sm:gap-1 [&>button]:p-1.5 sm:[&>button]:p-2">
                 {active.channelType !== "announcement" && (
                   <>
                     <button
@@ -813,7 +941,7 @@ export default function WorkspaceChat({
                         setCallSeconds(0);
                         setActiveCall({ kind: "video", title: active.title });
                       }}
-                      className="rounded-xl p-2 text-brand-muted transition hover:bg-brand-lavender hover:text-brand-primary"
+                      className="hidden rounded-xl p-2 text-brand-muted transition hover:bg-brand-lavender hover:text-brand-primary sm:block"
                       aria-label="Video call"
                       title="Video call"
                     >
@@ -837,9 +965,35 @@ export default function WorkspaceChat({
                 >
                   <Search size={18} />
                 </button>
+                {isProjectChannel && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowInfo(false);
+                      setShowTasksDesktop((s) => !s);
+                      setShowTasksMobile((s) => !s);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
+                      !showInfo && (showTasksDesktop || showTasksMobile)
+                        ? "bg-brand-lavender text-brand-deep"
+                        : "text-brand-muted hover:bg-brand-lavender hover:text-brand-primary"
+                    }`}
+                    aria-label="Toggle project tasks"
+                    title="Project tasks"
+                  >
+                    <ListChecks size={16} />
+                    <span className="hidden sm:inline">Tasks</span>
+                    <span className="rounded-full bg-brand-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {projectTaskCount}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setShowInfo((s) => !s)}
+                  onClick={() => {
+                    setShowTasksMobile(false);
+                    setShowInfo((s) => !s);
+                  }}
                   className={`rounded-xl p-2 transition ${
                     showInfo
                       ? "bg-brand-primary text-white"
@@ -855,7 +1009,7 @@ export default function WorkspaceChat({
 
             {/* Active Voice/Video Call Banner */}
             {activeCall && (
-              <div className="flex items-center justify-between gap-3 border-b border-brand-border bg-brand-primary px-4 py-2.5 text-white">
+              <div className="flex animate-fade-up items-center justify-between gap-3 border-b border-white/40 bg-gradient-to-r from-brand-primary to-brand-accent px-4 py-2.5 text-white">
                 <div className="flex items-center gap-2.5 text-xs font-semibold">
                   <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />
                   {activeCall.kind === "video" ? <Video size={15} /> : <Phone size={15} />}
@@ -876,7 +1030,7 @@ export default function WorkspaceChat({
 
             {/* Inline message search */}
             {showMsgSearch && (
-              <div className="flex items-center gap-2 border-b border-brand-border bg-white px-4 py-2">
+              <div className="flex animate-fade-up items-center gap-2 border-b border-brand-border bg-white px-4 py-2">
                 <Search size={14} className="text-brand-muted" />
                 <input
                   className="flex-1 bg-transparent text-sm text-brand-text outline-none placeholder:text-brand-muted"
@@ -915,7 +1069,7 @@ export default function WorkspaceChat({
             )}
 
             {/* Message Stream */}
-            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
+            <div key={active.id} className="flex-1 animate-fade-in space-y-3 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6">
               {shown.length === 0 && (
                 <div className="grid h-48 place-items-center text-sm text-brand-muted">
                   No messages yet. Start the conversation 👋
@@ -933,15 +1087,15 @@ export default function WorkspaceChat({
                   <div key={m.id}>
                     {showDate && (
                       <div className="my-3 flex justify-center">
-                        <span className="rounded-full border border-brand-border bg-white px-3 py-1 text-[11px] font-semibold text-brand-muted">
+                        <span className="rounded-full border border-brand-border bg-white px-3 py-1 text-[11px] font-semibold text-brand-muted shadow-sm">
                           {m.date}
                         </span>
                       </div>
                     )}
 
-                    <div className={`group flex gap-2.5 ${mine ? "flex-row-reverse" : ""}`}>
+                    <div className={`group flex animate-msg-in gap-2 sm:gap-2.5 ${mine ? "flex-row-reverse" : ""}`}>
                       <Avatar name={sender?.name || "?"} size={32} presence={sender?.presence} />
-                      <div className={`max-w-[78%] sm:max-w-[68%] ${mine ? "items-end" : ""}`}>
+                      <div className={`min-w-0 max-w-[80%] sm:max-w-[68%] ${mine ? "items-end" : ""}`}>
                         <div
                           className={`mb-1 flex items-center gap-2 text-xs text-brand-muted ${
                             mine ? "justify-end" : ""
@@ -959,8 +1113,10 @@ export default function WorkspaceChat({
                         </div>
 
                         <div
-                          className={`relative rounded-2xl border border-brand-border px-4 py-2.5 text-sm text-brand-text ${
-                            mine ? "rounded-tr-sm bg-brand-lavender" : "rounded-tl-sm bg-white"
+                          className={`relative break-words rounded-2xl border px-3.5 py-2.5 text-sm text-brand-text shadow-card transition-shadow duration-200 hover:shadow-pop sm:px-4 ${
+                            mine
+                              ? "rounded-tr-sm border-brand-primary/10 bg-gradient-to-br from-brand-lavender to-white"
+                              : "rounded-tl-sm border-brand-border bg-white"
                           }`}
                         >
                           {m.forwardedFrom && (
@@ -1017,7 +1173,7 @@ export default function WorkspaceChat({
                           {/* Hover action toolbar */}
                           {!m.deleted && (
                             <div
-                              className={`absolute -top-3.5 hidden gap-0.5 rounded-xl border border-brand-border bg-white p-0.5 text-brand-text shadow-card group-hover:flex ${
+                              className={`glass-strong absolute -top-3.5 hidden animate-scale-in gap-0.5 rounded-xl p-0.5 text-brand-text shadow-pop group-hover:flex ${
                                 mine ? "left-2" : "right-2"
                               }`}
                             >
@@ -1092,7 +1248,7 @@ export default function WorkspaceChat({
                           )}
 
                           {pickerFor === m.id && (
-                            <div className="absolute -bottom-10 left-0 z-10 flex gap-1 rounded-xl border border-brand-border bg-white p-1.5 shadow-pop">
+                            <div className="glass-strong absolute -bottom-10 left-0 z-10 flex animate-scale-in gap-1 rounded-xl p-1.5 shadow-pop">
                               {EMOJIS.map((e) => (
                                 <button
                                   key={e}
@@ -1114,7 +1270,7 @@ export default function WorkspaceChat({
                                 key={r.emoji}
                                 type="button"
                                 onClick={() => react(m.id, r.emoji)}
-                                className="rounded-full border border-brand-border bg-white px-2 py-0.5 text-xs text-brand-text hover:bg-brand-lavender"
+                                className="animate-scale-in rounded-full border border-white bg-white/80 px-2 py-0.5 text-xs text-brand-text shadow-sm transition hover:scale-105 hover:bg-brand-lavender"
                               >
                                 {r.emoji} {r.count}
                               </button>
@@ -1142,9 +1298,9 @@ export default function WorkspaceChat({
                 Only admins can publish updates in #{active.title}. You can react to announcements above.
               </div>
             ) : (
-              <div className="relative border-t border-brand-border bg-white p-3 sm:px-4">
+              <div className="relative border-t border-brand-border bg-white px-2 py-2.5 sm:p-3 sm:px-4">
                 {composerEmoji && (
-                  <div className="mb-2 flex w-fit gap-1 rounded-xl border border-brand-border bg-white p-1.5 shadow-card">
+                  <div className="mb-2 flex w-fit max-w-full animate-scale-in flex-wrap gap-1 rounded-xl border border-white bg-white/90 p-1.5 shadow-pop">
                     {EMOJIS.map((e) => (
                       <button
                         key={e}
@@ -1162,7 +1318,7 @@ export default function WorkspaceChat({
                 )}
 
                 {mentionOpen && (
-                  <div className="mb-2 flex flex-wrap gap-1.5 rounded-xl border border-brand-border bg-brand-lavender p-2">
+                  <div className="mb-2 flex max-h-32 animate-scale-in flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-white bg-brand-lavender/80 p-2">
                     {people.map((u) => (
                       <button
                         key={u.id}
@@ -1221,7 +1377,7 @@ export default function WorkspaceChat({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1 sm:gap-1.5">
+                  <div className="flex items-center gap-0.5 sm:gap-1.5 [&>button:not(:last-child)]:p-1.5 sm:[&>button:not(:last-child)]:p-2">
                     <button
                       type="button"
                       className="rounded-xl p-2 text-brand-muted hover:bg-brand-lavender hover:text-brand-primary"
@@ -1261,7 +1417,7 @@ export default function WorkspaceChat({
                       <ImageIcon size={18} />
                     </button>
                     <input
-                      className="input !rounded-full !bg-brand-bg"
+                      className="input min-w-0 flex-1 !rounded-full !bg-white/90 !px-3 sm:!px-3.5"
                       placeholder={`Message ${
                         active.kind === "dm" || active.channelType === "group"
                           ? active.title
@@ -1274,7 +1430,7 @@ export default function WorkspaceChat({
                     {text.trim() ? (
                       <button
                         type="button"
-                        className="btn-primary !rounded-full !px-3.5"
+                        className="btn-primary shrink-0 animate-scale-in !rounded-full !px-3"
                         onClick={() => send()}
                         aria-label="Send message"
                       >
@@ -1283,7 +1439,7 @@ export default function WorkspaceChat({
                     ) : (
                       <button
                         type="button"
-                        className="rounded-full bg-brand-lavender p-2.5 text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                        className="shrink-0 rounded-full bg-brand-lavender p-2.5 text-brand-primary transition-all duration-200 hover:bg-brand-primary hover:text-white active:scale-95"
                         onClick={() => {
                           setRecordSeconds(0);
                           setRecording(true);
@@ -1306,7 +1462,20 @@ export default function WorkspaceChat({
         )}
       </section>
 
-      {/* D. Collapsible Chat Info Drawer */}
+      {/* D. Right Section: Project Tasks Component (when viewing a Project Channel) */}
+      {isProjectChannel && (
+        <ProjectTasksPanel
+          desktopOpen={showTasksDesktop && !showInfo}
+          mobileOpen={showTasksMobile && !showInfo}
+          onCloseMobile={() => setShowTasksMobile(false)}
+          project={active}
+          allUsers={usersList}
+          me={me}
+          isAdmin={isAdmin}
+        />
+      )}
+
+      {/* E. Collapsible Chat Info Drawer */}
       <ChatInfoDrawer
         open={showInfo}
         onClose={() => setShowInfo(false)}

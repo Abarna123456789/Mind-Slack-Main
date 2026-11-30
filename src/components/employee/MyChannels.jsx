@@ -24,7 +24,18 @@ export default function MyChannels() {
             <div className="flex -space-x-2">{c.members.slice(0, 4).map((id) => <div key={id} className="rounded-full ring-2 ring-white"><Avatar name={getUser(id)?.name || "?"} size={28} /></div>)}</div>
             <span className="flex items-center gap-1 text-xs text-brand-muted"><Users size={14} />{c.members.length}</span>
           </div>
-          <Link href={c.type === "announcement" ? "/employee/announcements" : "/employee/group-chat"} className="btn-primary mt-4 w-full">Open channel</Link>
+          <Link
+            href={
+              c.type === "announcement"
+                ? "/employee/announcements"
+                : c.type === "project"
+                ? "/employee/project-channels"
+                : "/employee/chats"
+            }
+            className="btn-primary mt-4 w-full"
+          >
+            Open channel
+          </Link>
         </div>
       ))}
     </div>

@@ -4,6 +4,7 @@ import {
   AtSign,
   Bell,
   Briefcase,
+  FolderKanban,
   FolderOpen,
   Hash,
   LayoutDashboard,
@@ -14,14 +15,13 @@ import {
   Settings,
   Siren,
   Users,
-  UsersRound,
 } from "lucide-react";
 import { Shell } from "@/components/layout/Shell";
 import { useGuard } from "@/lib/auth";
 
 export const EMPLOYEE_RAIL = [
   { id: "chats", href: "/employee/chats", label: "Chats", icon: MessageSquare, match: ["/messages", "/announcements"] },
-  { id: "groups", href: "/employee/group-chat", label: "Groups", icon: UsersRound },
+  { id: "projects", href: "/employee/project-channels", label: "Projects", icon: FolderKanban },
   { id: "activity", href: "/employee/notifications", label: "Activity", icon: Bell },
   { id: "calls", href: "/employee/calls", label: "Calls", icon: Phone },
   { id: "files", href: "/employee/files", label: "Files", icon: FolderOpen },

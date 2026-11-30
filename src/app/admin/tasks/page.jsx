@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <>
       <PageHeader title="Task Management" subtitle="Create, assign and track every task." />
-      <TaskBoard scope="all" canCreate meId={me?.id} />
+      <TaskBoard scope="all" canCreate canAssign meId={me?.id} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import {
   Bell,
   BellOff,
   FileText,
+  FolderKanban,
   Hash,
   Image as ImageIcon,
   Link2,
@@ -68,11 +69,13 @@ export function ChatInfoDrawer({
   );
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-80 max-w-full flex-col border-l border-brand-border bg-white shadow-pop lg:static lg:shadow-none">
+    <aside className="fixed inset-y-0 right-0 z-40 flex w-80 max-w-full animate-slide-left flex-col border-l border-brand-border bg-white shadow-pop lg:static lg:shadow-none">
       <div className="flex items-center justify-between border-b border-brand-border px-4 py-3.5">
         <h3 className="text-sm font-bold text-brand-text">
           {active.kind === "dm"
             ? "Contact Info"
+            : active.channelType === "project"
+            ? "Project Info"
             : active.channelType === "group"
             ? "Group Info"
             : "Channel Info"}
@@ -120,6 +123,8 @@ export function ChatInfoDrawer({
                 <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-lavender text-brand-primary">
                   {active.channelType === "announcement" ? (
                     <Megaphone size={26} />
+                  ) : active.channelType === "project" ? (
+                    <FolderKanban size={26} />
                   ) : active.channelType === "group" ? (
                     <UsersRound size={26} />
                   ) : (

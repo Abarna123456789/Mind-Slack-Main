@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   Briefcase,
+  FolderKanban,
   FolderOpen,
   Hash,
   LayoutDashboard,
@@ -17,14 +18,13 @@ import {
   Siren,
   UserCog,
   Users,
-  UsersRound,
 } from "lucide-react";
 import { Shell } from "@/components/layout/Shell";
 import { useGuard } from "@/lib/auth";
 
 export const ADMIN_RAIL = [
   { id: "chats", href: "/admin/chats", label: "Chats", icon: MessageSquare, match: ["/messages", "/announcements"] },
-  { id: "groups", href: "/admin/group-chat", label: "Groups", icon: UsersRound },
+  { id: "projects", href: "/admin/project-channels", label: "Projects", icon: FolderKanban },
   { id: "activity", href: "/admin/notifications", label: "Activity", icon: Bell },
   { id: "calls", href: "/admin/calls", label: "Calls", icon: Phone },
   { id: "files", href: "/admin/files", label: "Files", icon: FolderOpen },

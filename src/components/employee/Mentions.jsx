@@ -22,7 +22,7 @@ export default function Mentions() {
       <div className="space-y-3">
         {all.length === 0 && <Empty text="No mentions yet." />}
         {all.map((m) => (
-          <Link key={m.id + m.channel} href="/employee/group-chat" className="card flex items-start gap-3 p-4 transition hover:border-brand-primary/40">
+          <Link key={m.id + m.channel} href="/employee/chats" className="card flex items-start gap-3 p-4 transition hover:border-brand-primary/40">
             <Avatar name={getUser(m.senderId)?.name || "?"} />
             <div className="flex-1"><div className="text-sm text-brand-text"><b>{getUser(m.senderId)?.name}</b> in <b className="text-brand-primary">#{m.channel}</b> <span className="text-xs text-brand-muted">· {m.time}</span></div><p className="mt-1 text-sm text-brand-muted">{m.text}</p></div>
           </Link>

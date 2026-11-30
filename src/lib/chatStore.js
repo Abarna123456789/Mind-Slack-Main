@@ -2,7 +2,7 @@
 
 import { CHANNELS, CHANNEL_MESSAGES, DM_MESSAGES } from "./data";
 
-const STORE_KEY = "mc_chat_state_v1";
+const STORE_KEY = "mc_chat_state_v2";
 
 function initialMessages() {
   return {
@@ -42,5 +42,28 @@ export function saveChatState(state) {
 export function clearChatState() {
   try {
     localStorage.removeItem(STORE_KEY);
+  } catch {}
+}
+
+/* ---------- Custom chat lists (WhatsApp-style "lists") ---------- */
+// Each list: { id, name, convIds: ["c:c5", "d:u2", ...] }. Stored per user.
+const listsKey = (userId) => `mc_chat_lists_${userId}`;
+
+export function loadChatLists(userId) {
+  if (!userId) return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(listsKey(userId)) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((l) => l && l.id && typeof l.name === "string" && Array.isArray(l.convIds))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveChatLists(userId, lists) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(listsKey(userId), JSON.stringify(lists));
   } catch {}
 }

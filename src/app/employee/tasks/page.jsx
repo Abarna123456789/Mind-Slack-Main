@@ -8,8 +8,8 @@ export default function Page() {
   const me = useCurrentUser();
   return (
     <>
-      <PageHeader title="Assigned Tasks" subtitle="Update the status of your tasks." />
-      <TaskBoard scope="mine" canCreate={false} meId={me?.id} />
+      <PageHeader title="My Tasks" subtitle="Manage assigned tasks or add your own tasks." />
+      <TaskBoard scope="mine" canCreate canAssign={false} meId={me?.id} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Lock, User } from "lucide-react";
+import { Briefcase, Eye, EyeOff, Info, Lock, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,17 +8,20 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { Field } from "@/components/ui";
 import { homeFor, login } from "@/lib/auth";
 
-const DEMOS = [
-  { label: "Admin", id: "admin@mindcarve.com", pw: "admin123" },
-  { label: "Employee", id: "employee@mindcarve.com", pw: "employee123" },
+const TABS = [
+  { key: "admin", label: "Admin", icon: ShieldCheck, demo: { id: "admin@mindcarve.com", pw: "admin123" } },
+  { key: "employee", label: "Employee", icon: Briefcase, demo: { id: "employee@mindcarve.com", pw: "employee123" } },
 ];
 
 export default function LoginPage() {
   const router = useRouter();
+  const [tab, setTab] = useState("admin");
   const [id, setId] = useState("");
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+
+  const current = TABS.find((t) => t.key === tab);
 
   const submit = (e) => {
     e.preventDefault();
@@ -28,8 +31,39 @@ export default function LoginPage() {
     router.replace(homeFor(res.user.role));
   };
 
+  const switchTab = (key) => {
+    setTab(key);
+    setError("");
+  };
+
   return (
     <AuthShell title="Welcome back" subtitle="Log in to MindCarve Connect with your company account.">
+      {/* Admin / Employee tabs — same login, registration only for admins */}
+      <div role="tablist" className="relative mb-6 grid grid-cols-2 rounded-2xl border border-brand-border bg-white/60 p-1 text-sm font-semibold">
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-gradient-to-r from-brand-primary to-brand-accent shadow-glow transition-transform duration-300 ease-out"
+          style={{ transform: tab === "employee" ? "translateX(100%)" : "translateX(0)" }}
+        />
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => switchTab(t.key)}
+              className={`relative z-10 flex items-center justify-center gap-2 rounded-xl py-2.5 transition-colors duration-300 ${
+                tab === t.key ? "text-white" : "text-brand-muted hover:text-brand-text"
+              }`}
+            >
+              <Icon size={16} /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
       <form onSubmit={submit} className="space-y-5">
         <Field label="Email or username">
           <div className="relative">
@@ -53,41 +87,43 @@ export default function LoginPage() {
             </button>
           </div>
         </Field>
-        {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        {error && <div className="animate-fade-up rounded-xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-700">{error}</div>}
         <div className="flex justify-end">
-          <Link href="/forgot-password" className="text-sm font-semibold text-brand-primary underline decoration-brand-primary/50 decoration-2 underline-offset-4">
+          <Link href="/forgot-password" className="text-sm font-semibold text-brand-primary underline decoration-brand-primary/40 decoration-2 underline-offset-4 transition hover:decoration-brand-primary">
             Forgot password?
           </Link>
         </div>
-        <button className="btn-primary w-full !py-3">Log in</button>
+        <button className="btn-primary w-full !py-3">Log in as {current.label}</button>
       </form>
 
-      <div className="mt-8 rounded-2xl border border-brand-border bg-brand-lavender p-4">
-        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-brand-muted">Demo accounts (click to fill)</div>
-        <div className="grid grid-cols-2 gap-2">
-          {DEMOS.map((d) => (
-            <button
-              key={d.label}
-              type="button"
-              onClick={() => {
-                setId(d.id);
-                setPw(d.pw);
-                setError("");
-              }}
-              className="rounded-xl border border-brand-border bg-white px-3 py-2 text-sm font-semibold text-brand-text transition hover:border-brand-primary hover:bg-brand-lavender/50"
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={() => {
+          setId(current.demo.id);
+          setPw(current.demo.pw);
+          setError("");
+        }}
+        className="mt-4 w-full rounded-xl border border-dashed border-brand-primary/30 bg-brand-lavender/50 px-3 py-2 text-xs font-semibold text-brand-primary transition hover:bg-brand-lavender"
+      >
+        Fill demo {current.label.toLowerCase()} account
+      </button>
 
-      <p className="mt-6 text-center text-sm text-brand-muted">
-        New employee?{" "}
-        <Link href="/register" className="font-semibold text-brand-primary underline decoration-brand-primary/50 decoration-2 underline-offset-4">
-          Create an account
-        </Link>
-      </p>
+      {/* key forces the fade animation to replay when switching tabs */}
+      <div key={tab} className="mt-6 animate-fade-up text-center text-sm text-brand-muted">
+        {tab === "admin" ? (
+          <p>
+            New admin?{" "}
+            <Link href="/register" className="font-semibold text-brand-primary underline decoration-brand-primary/40 decoration-2 underline-offset-4 transition hover:decoration-brand-primary">
+              Create an admin account
+            </Link>
+          </p>
+        ) : (
+          <p className="flex items-start justify-center gap-2 rounded-xl bg-white/60 px-3 py-2.5 text-left text-xs">
+            <Info size={14} className="mt-0.5 shrink-0 text-brand-primary" />
+            Employee accounts are created by your administrator. Contact your admin if you need access.
+          </p>
+        )}
+      </div>
     </AuthShell>
   );
 }

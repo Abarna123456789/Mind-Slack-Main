@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { initials } from "@/lib/data";
 
 export function Logo({ dark = false, size = 36 }) {
@@ -8,7 +9,7 @@ export function Logo({ dark = false, size = 36 }) {
     <div className="flex items-center gap-2.5">
       <div
         className={`grid place-items-center rounded-xl font-bold ${
-          dark ? "bg-white text-brand-primary" : "bg-brand-primary text-white"
+          dark ? "bg-white text-brand-primary" : "bg-gradient-to-br from-brand-primary to-brand-accent text-white shadow-glow"
         }`}
         style={{ width: size, height: size, fontSize: size * 0.5 }}
       >
@@ -29,7 +30,7 @@ export function Avatar({ name, size = 36, presence }) {
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <div
-        className="grid h-full w-full place-items-center rounded-full border border-brand-border bg-brand-lavender font-semibold text-brand-primary"
+        className="grid h-full w-full place-items-center rounded-full border border-white bg-gradient-to-br from-brand-lavender to-white font-semibold text-brand-primary shadow-sm"
         style={{ fontSize: size * 0.38 }}
       >
         {initials(name)}
@@ -41,8 +42,8 @@ export function Avatar({ name, size = 36, presence }) {
 
 const tones = {
   lavender: "bg-brand-lavender text-brand-primary",
-  purple: "bg-brand-primary text-white",
-  grey: "border border-brand-border bg-brand-bg text-brand-muted",
+  purple: "bg-gradient-to-r from-brand-primary to-brand-accent text-white",
+  grey: "border border-brand-border bg-white/70 text-brand-muted",
   red: "border border-red-200 bg-red-50 text-red-700",
   green: "border border-emerald-200 bg-emerald-50 text-emerald-700",
   blue: "border border-brand-border bg-brand-lavender text-brand-deep",
@@ -58,7 +59,7 @@ export function PageHeader({ title, subtitle, action }) {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-brand-text sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-brand-muted">{subtitle}</p>}
-        <div className="mt-2 h-1 w-10 rounded-full bg-brand-primary" />
+        <div className="mt-2 h-1 w-10 rounded-full bg-gradient-to-r from-brand-primary to-brand-accent" />
       </div>
       {action}
     </div>
@@ -67,7 +68,7 @@ export function PageHeader({ title, subtitle, action }) {
 
 export function StatCard({ label, value, icon: Icon, hint }) {
   return (
-    <div className="card p-5">
+    <div className="card animate-fade-up p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-pop">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-brand-muted">{label}</span>
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-lavender text-brand-primary">
@@ -81,19 +82,21 @@ export function StatCard({ label, value, icon: Icon, hint }) {
 }
 
 export function Modal({ open, onClose, title, children }) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-brand-deep/35 p-4" onClick={onClose}>
-      <div className="card max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 shadow-pop" onClick={(e) => e.stopPropagation()}>
+  if (!open || typeof document === "undefined") return null;
+  // Portal to <body> so animated (transform) ancestors can't clip this fixed overlay.
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid animate-fade-in place-items-center bg-brand-deep/20 p-4" onClick={onClose}>
+      <div className="glass-strong max-h-[90vh] w-full max-w-lg animate-scale-in overflow-y-auto rounded-3xl p-6 shadow-pop" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-bold text-brand-text">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-brand-muted hover:bg-brand-lavender hover:text-brand-text" aria-label="Close">
+          <button onClick={onClose} className="rounded-lg p-1.5 text-brand-muted transition duration-300 hover:rotate-90 hover:bg-brand-lavender hover:text-brand-text" aria-label="Close">
             <X size={18} />
           </button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -109,7 +112,7 @@ export function Field({ label, children }) {
 export function ProgressBar({ value }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-brand-lavender">
-      <div className="h-full rounded-full bg-brand-primary transition-all" style={{ width: `${value}%` }} />
+      <div className="h-full rounded-full bg-gradient-to-r from-brand-primary to-brand-accent transition-all duration-500"style={{ width: `${value}%` }} />
     </div>
   );
 }
@@ -123,10 +126,10 @@ export function Toggle({ checked, onChange }) {
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 rounded-full transition ${checked ? "bg-brand-primary" : "bg-brand-border"}`}
+      className={`relative h-6 w-11 rounded-full transition-colors duration-300 ${checked ? "bg-gradient-to-r from-brand-primary to-brand-accent" : "bg-brand-border"}`}
       aria-pressed={checked}
     >
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ${checked ? "left-[22px]" : "left-0.5"}`} />
     </button>
   );
 }

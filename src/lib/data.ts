@@ -30,6 +30,8 @@ export const CHANNELS: Channel[] = [
   { id: "c6", name: "marketing-team", description: "Campaign planning and analytics reports", type: "department", members: ["u1", "u4", "u6"], unread: 0, createdBy: "u1" },
   { id: "c7", name: "hr-team", description: "Onboarding, policies and team culture", type: "department", members: ["u1", "u8"], unread: 0, isPrivate: true, createdBy: "u1" },
   { id: "c5", name: "project-mindcarve-web", description: "Website redesign project sprint", type: "project", members: ["u1", "u2", "u3", "u5"], unread: 2, createdBy: "u1" },
+  { id: "c8", name: "project-mobile-app", description: "MindCarve iOS & Android companion app", type: "project", members: ["u1", "u2", "u3", "u5", "u6"], unread: 1, createdBy: "u1" },
+  { id: "c9", name: "project-q4-campaign", description: "Q4 festive marketing & content campaign", type: "project", members: ["u1", "u2", "u3", "u4", "u6", "u8"], unread: 0, createdBy: "u2" },
   { id: "g1", name: "Launch Squad", description: "Cross-team launch group for MindCarve 2.0", type: "group", members: ["u1", "u2", "u3", "u4", "u5"], unread: 2, createdBy: "u1" },
   { id: "g2", name: "Daily Standup", description: "Quick morning check-ins & blockers", type: "group", members: ["u1", "u3", "u5", "u6"], unread: 0, createdBy: "u2" },
 ];
@@ -65,6 +67,13 @@ export const CHANNEL_MESSAGES: Record<string, Message[]> = {
   ],
   c7: [
     { id: "m1", senderId: "u8", text: "Updated onboarding checklist for new hires is uploaded.", time: "10:00", date: "Yesterday", delivered: true, read: true, reactions: [r("👍", 2)] },
+  ],
+  c8: [
+    { id: "c8m1", senderId: "u1", text: "Welcome to the Mobile App sprint channel. Let's track API integration and UI polish tasks on the right.", time: "10:00", date: "Today", pinned: true, delivered: true, read: true, reactions: [r("🚀", 3)] },
+    { id: "c8m2", senderId: "u5", text: "Push notification service prototype is ready for testing @karthik.", time: "10:18", date: "Today", delivered: true, read: true, reactions: [r("👍", 2)] },
+  ],
+  c9: [
+    { id: "c9m1", senderId: "u2", text: "Q4 festive campaign kick-off! Please review assigned deliverables in the task panel.", time: "11:05", date: "Today", delivered: true, read: true, reactions: [r("🎯", 2)] },
   ],
   g1: [
     { id: "g1m1", senderId: "u1", text: "Team, let's finalize the MindCarve Connect rollout checklist today.", time: "11:15", date: "Today", pinned: true, delivered: true, read: true, reactions: [r("🚀", 3)] },
@@ -102,14 +111,16 @@ const day = (offset: number) => {
 };
 
 export const TASKS: Task[] = [
-  { id: "t1", title: "Design landing page hero section", description: "Create hero with CTA and illustration following brand palette.", assigneeId: "u3", assignedBy: "u1", priority: "High", status: "In Progress", deadline: day(2), progress: 65, comments: 4, attachments: 2 },
-  { id: "t2", title: "Prepare October marketing report", description: "Compile campaign analytics and insights.", assigneeId: "u4", assignedBy: "u2", priority: "Medium", status: "Under Review", deadline: day(1), progress: 90, comments: 2, attachments: 1 },
-  { id: "t3", title: "Fix client website contact form", description: "Form not submitting on mobile Safari. Client escalated.", assigneeId: "u5", assignedBy: "u1", priority: "Critical", status: "In Progress", deadline: day(-1), progress: 40, comments: 7, attachments: 0 },
-  { id: "t4", title: "Write 10 Instagram captions", description: "Festival campaign captions in Tamil and English.", assigneeId: "u6", assignedBy: "u2", priority: "Low", status: "To Do", deadline: day(5), progress: 0, comments: 1, attachments: 0 },
+  { id: "t1", title: "Design landing page hero section", description: "Create hero with CTA and illustration following brand palette.", projectId: "c5", assigneeId: "u3", assignedBy: "u1", priority: "High", status: "In Progress", deadline: day(2), progress: 65, comments: 4, attachments: 2 },
+  { id: "t2", title: "Prepare October marketing report", description: "Compile campaign analytics and insights.", projectId: "c9", assigneeId: "u4", assignedBy: "u2", priority: "Medium", status: "Under Review", deadline: day(1), progress: 90, comments: 2, attachments: 1 },
+  { id: "t3", title: "Fix client website contact form", description: "Form not submitting on mobile Safari. Client escalated.", projectId: "c5", assigneeId: "u5", assignedBy: "u1", priority: "Critical", status: "In Progress", deadline: day(-1), progress: 40, comments: 7, attachments: 0 },
+  { id: "t4", title: "Write 10 Instagram captions", description: "Festival campaign captions in Tamil and English.", projectId: "c9", assigneeId: "u6", assignedBy: "u2", priority: "Low", status: "To Do", deadline: day(5), progress: 0, comments: 1, attachments: 0 },
   { id: "t5", title: "Update employee onboarding checklist", description: "Add MindCarve Connect login steps.", assigneeId: "u8", assignedBy: "u1", priority: "Medium", status: "Completed", deadline: day(-3), progress: 100, comments: 3, attachments: 1 },
-  { id: "t6", title: "Deploy staging build for client demo", description: "Deploy latest build and share URL with the client.", assigneeId: "u5", assignedBy: "u1", priority: "Critical", status: "To Do", deadline: day(0), progress: 10, comments: 2, attachments: 0 },
-  { id: "t7", title: "Brand guideline PDF revision", description: "Add the new purple accent rules.", assigneeId: "u3", assignedBy: "u2", priority: "High", status: "On Hold", deadline: day(7), progress: 25, comments: 0, attachments: 1 },
-  { id: "t8", title: "Prepare weekly content calendar", description: "Plan posts for all social channels.", assigneeId: "u6", assignedBy: "u2", priority: "Medium", status: "In Progress", deadline: day(3), progress: 55, comments: 5, attachments: 0 },
+  { id: "t6", title: "Deploy staging build for client demo", description: "Deploy latest build and share URL with the client.", projectId: "c5", assigneeId: "u5", assignedBy: "u1", priority: "Critical", status: "To Do", deadline: day(0), progress: 10, comments: 2, attachments: 0 },
+  { id: "t7", title: "Brand guideline PDF revision", description: "Add the new purple accent rules.", projectId: "c5", assigneeId: "u3", assignedBy: "u2", priority: "High", status: "On Hold", deadline: day(7), progress: 25, comments: 0, attachments: 1 },
+  { id: "t8", title: "Prepare weekly content calendar", description: "Plan posts for all social channels.", projectId: "c9", assigneeId: "u6", assignedBy: "u2", priority: "Medium", status: "In Progress", deadline: day(3), progress: 55, comments: 5, attachments: 0 },
+  { id: "t9", title: "Implement mobile push notifications", description: "Connect FCM token registration and notification deep links.", projectId: "c8", assigneeId: "u5", assignedBy: "u1", priority: "High", status: "In Progress", deadline: day(4), progress: 50, comments: 2, attachments: 1 },
+  { id: "t10", title: "Design mobile app onboarding screens", description: "Create 3-step onboarding flow matching MindCarve palette.", projectId: "c8", assigneeId: "u3", assignedBy: "u1", priority: "Medium", status: "To Do", deadline: day(6), progress: 15, comments: 1, attachments: 0 },
 ];
 
 export const NOTIFICATIONS: NotificationItem[] = [

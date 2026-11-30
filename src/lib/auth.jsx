@@ -39,6 +39,11 @@ export function login(identifier, password) {
   return { ok: true, user };
 }
 
+/**
+ * Self-registration is only offered for admin accounts. Employees are created
+ * by an admin from "Employees & Approvals". New admins still need approval
+ * from an existing admin before they can log in.
+ */
 export function register(data) {
   const users = allUsers();
   if (users.some((u) => u.email.toLowerCase() === data.email.toLowerCase())) return { ok: false, error: "Email is already registered." };
@@ -49,9 +54,9 @@ export function register(data) {
     name: data.name,
     username: data.username,
     email: data.email,
-    role: "employee",
+    role: "admin",
     department: data.department,
-    designation: "New Employee",
+    designation: "Administrator",
     presence: "offline",
     active: true,
     approved: false,

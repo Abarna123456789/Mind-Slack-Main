@@ -7,12 +7,12 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { Field } from "@/components/ui";
 import { register } from "@/lib/auth";
 
-const DEPARTMENTS = ["Design", "Development", "Content", "Marketing", "HR", "Management"];
+const DEPARTMENTS = ["Management", "HR", "Design", "Development", "Content", "Marketing"];
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const userRe = /^[a-z0-9_.]{3,20}$/i;
 
 export default function RegisterPage() {
-  const [f, setF] = useState({ name: "", username: "", email: "", department: "Design", password: "", confirm: "" });
+  const [f, setF] = useState({ name: "", username: "", email: "", department: "Management", password: "", confirm: "" });
   const [show, setShow] = useState(false);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
@@ -36,10 +36,10 @@ export default function RegisterPage() {
 
   if (done)
     return (
-      <AuthShell title="Request sent" subtitle="Your registration is waiting for admin approval.">
-        <div className="card p-6 text-center">
+      <AuthShell title="Request sent" subtitle="Your admin registration is waiting for approval.">
+        <div className="card animate-scale-in p-6 text-center">
           <CheckCircle2 size={48} className="mx-auto text-brand-primary" />
-          <p className="mt-4 text-sm text-brand-muted">You will be able to log in once an administrator approves your account.</p>
+          <p className="mt-4 text-sm text-brand-muted">You will be able to log in once an existing administrator approves your account.</p>
           <Link href="/login" className="btn-primary mt-6 w-full">Back to login</Link>
         </div>
       </AuthShell>
@@ -48,7 +48,7 @@ export default function RegisterPage() {
   const Err = ({ k }) => (errors[k] ? <p className="mt-1 text-xs text-red-600">{errors[k]}</p> : null);
 
   return (
-    <AuthShell title="Create account" subtitle="Register as an employee. An admin will approve your access.">
+    <AuthShell title="Create admin account" subtitle="Register as an administrator. An existing admin will approve your access. Employee accounts are created from the admin panel.">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Full name">
           <input className="input" placeholder="Your full name" value={f.name} onChange={set("name")} />
@@ -85,7 +85,7 @@ export default function RegisterPage() {
           </Field>
         </div>
         {errors.form && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errors.form}</div>}
-        <button className="btn-primary w-full !py-3">Request access</button>
+        <button className="btn-primary w-full !py-3">Request admin access</button>
       </form>
       <p className="mt-6 text-center text-sm text-brand-muted">
         Already have an account?{" "}
