@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Field } from "@/components/ui";
-import { homeFor, login } from "@/lib/auth";
+import { homeFor, loginWithApiUser } from "@/lib/auth";
 
 const TABS = [
   { key: "admin", label: "Admin", icon: ShieldCheck, demo: { id: "admin@mindcarve.com", pw: "admin123" } },
@@ -23,12 +23,50 @@ export default function LoginPage() {
 
   const current = TABS.find((t) => t.key === tab);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!id.trim() || !pw) return setError("Please enter your email/username and password.");
-    const res = login(id, pw);
-    if (!res.ok) return setError(res.error);
-    router.replace(homeFor(res.user.role));
+    setError("");
+
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          login_id: id.trim(),
+          password: pw,
+          role: tab,
+        }),
+      });
+      const responseText = await response.text();
+      let data = {};
+      if (responseText) {
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          data = { message: responseText };
+        }
+      }
+
+      if (!response.ok) {
+        const validationError = data.errors && Object.values(data.errors).flat()[0];
+        setError(data.message || validationError || `Login failed (${response.status}).`);
+        return;
+      }
+
+      const result = loginWithApiUser(data.user, data.access_token);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      router.replace(homeFor(result.user.role));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not connect to the login service.");
+    }
   };
 
   const switchTab = (key) => {
@@ -38,7 +76,7 @@ export default function LoginPage() {
 
   return (
     <AuthShell title="Welcome back" subtitle="Log in to MindCarve Connect with your company account.">
-      {/* Admin / Employee tabs — same login, registration only for admins */}
+      {/* Admin / Employee tabs — employees use credentials issued by their administrator. */}
       <div role="tablist" className="relative mb-6 grid grid-cols-2 rounded-2xl border border-brand-border bg-white/60 p-1 text-sm font-semibold">
         <span
           aria-hidden
@@ -95,18 +133,6 @@ export default function LoginPage() {
         </div>
         <button className="btn-primary w-full !py-3">Log in as {current.label}</button>
       </form>
-
-      <button
-        type="button"
-        onClick={() => {
-          setId(current.demo.id);
-          setPw(current.demo.pw);
-          setError("");
-        }}
-        className="mt-4 w-full rounded-xl border border-dashed border-brand-primary/30 bg-brand-lavender/50 px-3 py-2 text-xs font-semibold text-brand-primary transition hover:bg-brand-lavender"
-      >
-        Fill demo {current.label.toLowerCase()} account
-      </button>
 
       {/* key forces the fade animation to replay when switching tabs */}
       <div key={tab} className="mt-6 animate-fade-up text-center text-sm text-brand-muted">

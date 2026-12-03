@@ -6,6 +6,7 @@ export interface User {
   name: string;
   username: string;
   email: string;
+  phone?: string;
   role: Role;
   department: string;
   designation: string;
@@ -13,6 +14,8 @@ export interface User {
   active: boolean;
   approved: boolean;
   password?: string;
+  companyId?: string;
+  companyName?: string;
 }
 
 export interface Channel {

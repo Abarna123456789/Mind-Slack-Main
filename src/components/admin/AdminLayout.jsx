@@ -32,7 +32,7 @@ export const ADMIN_RAIL = [
 ];
 
 export const ADMIN_WORKSPACE_MENU = [
-  { href: "/admin/employees", label: "Employees & Approvals", icon: UserCog },
+  { href: "/admin/employees", label: "Employees & Password Requests", icon: UserCog },
   { href: "/admin/roles", label: "Roles & Permissions", icon: ShieldCheck },
   { href: "/admin/channels", label: "Channels & Groups", icon: Hash },
   { href: "/admin/allocation", label: "Channel Allocation", icon: Network },

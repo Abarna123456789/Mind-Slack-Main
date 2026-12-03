@@ -17,7 +17,7 @@ export const DEMO_USERS: User[] = [
   { id: "u4", name: "Divya Lakshmi", username: "divya", email: "divya@mindcarve.com", role: "employee", department: "Marketing", designation: "Marketing Executive", presence: "away", active: true, approved: true, password: "divya123" },
   { id: "u5", name: "Suresh Babu", username: "suresh", email: "suresh@mindcarve.com", role: "employee", department: "Development", designation: "Frontend Developer", presence: "offline", active: true, approved: true, password: "suresh123" },
   { id: "u6", name: "Meena Iyer", username: "meena", email: "meena@mindcarve.com", role: "employee", department: "Content", designation: "Content Writer", presence: "online", active: true, approved: true, password: "meena123" },
-  { id: "u7", name: "Vignesh S", username: "vignesh", email: "vignesh@mindcarve.com", role: "employee", department: "Development", designation: "Backend Developer", presence: "offline", active: true, approved: false, password: "vignesh123" },
+  { id: "u7", name: "Vignesh S", username: "vignesh", email: "vignesh@mindcarve.com", role: "employee", department: "Development", designation: "Backend Developer", presence: "offline", active: true, approved: true, password: "vignesh123" },
   { id: "u8", name: "Anitha R", username: "anitha", email: "anitha@mindcarve.com", role: "employee", department: "HR", designation: "HR Executive", presence: "away", active: true, approved: true, password: "anitha123" },
 ];
 
@@ -152,7 +152,7 @@ export const ACTIVITY: ActivityItem[] = [
   { id: "a2", who: "Priya Sharma", action: "created channel #content-team", time: "1 hr ago" },
   { id: "a3", who: "Suresh Babu", action: "uploaded staging-build-notes.pdf", time: "2 hr ago" },
   { id: "a4", who: "Anitha R", action: "completed task 'Update employee onboarding checklist'", time: "Yesterday" },
-  { id: "a5", who: "Vignesh S", action: "registered and is awaiting approval", time: "Yesterday" },
+  { id: "a5", who: "Vignesh S", action: "joined the company workspace", time: "Yesterday" },
 ];
 
 export const CALLS: CallItem[] = [

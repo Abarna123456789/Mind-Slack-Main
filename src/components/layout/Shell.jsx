@@ -28,6 +28,7 @@ export function Shell({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const unreadNotifs = NOTIFICATIONS.filter((n) => !n.read).length;
 
   const isChatRoute =
@@ -37,13 +38,26 @@ export function Shell({
     pathname.endsWith("/messages") ||
     pathname.endsWith("/announcements");
 
-  const doLogout = () => {
-    logout();
+  const doLogout = async () => {
+    setLogoutError("");
+    const result = await logout();
+    if (!result.ok) {
+      setLogoutError(result.error);
+      return;
+    }
     router.replace("/login");
   };
 
   return (
     <div className="flex h-screen flex-col overflow-hidden md:flex-row [@supports(height:100dvh)]:h-[100dvh]">
+      {logoutError && (
+        <div role="alert" className="fixed bottom-4 right-4 z-[60] flex max-w-sm items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-lg">
+          <span>{logoutError}</span>
+          <button type="button" onClick={() => setLogoutError("")} aria-label="Dismiss logout error">
+            <X size={16} />
+          </button>
+        </div>
+      )}
       {/* A. Compact vertical navigation rail (desktop/tablet) */}
       <aside className="glass relative z-30 hidden w-[74px] shrink-0 flex-col items-center !border-y-0 !border-l-0 border-r py-3.5 text-brand-text md:flex">
         <Link

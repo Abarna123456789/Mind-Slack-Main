@@ -2,19 +2,32 @@
 
 import { BarChart3, Hash, LayoutDashboard, Network, ShieldCheck, UserCog } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, PageHeader, Toggle } from "@/components/ui";
+import { currentUser, saveUserOverride } from "@/lib/auth";
 
 export default function AdminSettings() {
-  const [s, setS] = useState({ company: "MindCarve Communication", approval: true, fileLimit: "25", retention: "365", twoFactor: false, push: true });
+  const [s, setS] = useState({ company: "MindCarve Communication", fileLimit: "25", retention: "365", twoFactor: false, push: true });
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    const user = currentUser();
+    if (user?.companyName) setS((settings) => ({ ...settings, company: user.companyName }));
+  }, []);
+
+  const save = () => {
+    const user = currentUser();
+    if (user?.role === "admin") saveUserOverride({ ...user, companyName: s.company.trim() });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1800);
+  };
 
   return (
     <div>
-      <PageHeader title="Workspace Settings" subtitle="Company-wide configuration and workspace administration." action={<button className="btn-primary" onClick={() => { setSaved(true); setTimeout(() => setSaved(false), 1800); }}>{saved ? "Saved ✓" : "Save settings"}</button>} />
+      <PageHeader title="Workspace Settings" subtitle="Company-wide configuration and workspace administration." action={<button className="btn-primary" onClick={save}>{saved ? "Saved ✓" : "Save settings"}</button>} />
       <div className="mb-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { href: "/admin/employees", label: "Employees & Admins", icon: UserCog },
+          { href: "/admin/employees", label: "Employees & Password Requests", icon: UserCog },
           { href: "/admin/roles", label: "Roles & Permissions", icon: ShieldCheck },
           { href: "/admin/channels", label: "Channels & Groups", icon: Hash },
           { href: "/admin/allocation", label: "Channel Allocation", icon: Network },
@@ -42,7 +55,6 @@ export default function AdminSettings() {
         <div className="card p-5">
           <h3 className="mb-2 font-bold">Security & Access</h3>
           {[
-            ["approval", "Require admin approval for new registrations"],
             ["twoFactor", "Enforce two-factor authentication"],
             ["push", "Enable browser push notifications"],
           ].map(([k, label]) => (
