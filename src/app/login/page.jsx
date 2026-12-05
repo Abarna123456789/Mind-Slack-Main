@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Field } from "@/components/ui";
+import { API_URL } from "@/lib/api";
 import { homeFor, loginWithApiUser } from "@/lib/auth";
 
 const TABS = [
@@ -22,7 +23,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const current = TABS.find((t) => t.key === tab);
-  const API = process.env.NEXT_PUBLIC_API_URL;
+  const API = API_URL;
 
   const submit = async (e) => {
     e.preventDefault();

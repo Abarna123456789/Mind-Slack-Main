@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { API_URL } from "./api";
 import { DEMO_USERS } from "./data";
 
 const SESSION_KEY = "mc_session";
@@ -142,7 +143,7 @@ export function requestPasswordReset(email) {
   const users = allUsers();
   const companyId = user.companyId || "mindcarve-demo";
   const admin = users.find((u) => u.role === "admin" && (u.companyId || "mindcarve-demo") === companyId);
-  const API = process.env.NEXT_PUBLIC_API_URL;
+  const API = API_URL;
   if (!admin) return { ok: false, error: "No administrator is assigned to this employee account." };
 
   const requests = passwordResetRequests();

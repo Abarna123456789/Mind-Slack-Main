@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Field } from "@/components/ui";
+import { API_URL } from "@/lib/api";
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const userRe = /^[a-z0-9_.]{3,20}$/i;
@@ -16,7 +17,7 @@ export default function RegisterPage() {
   const [done, setDone] = useState(false);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const API = process.env.NEXT_PUBLIC_API_URL;
+  const API = API_URL;
 
   const submit = async (e) => {
     e.preventDefault();
