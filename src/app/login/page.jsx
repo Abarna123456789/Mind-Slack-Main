@@ -30,7 +30,7 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const response = await fetch(`${API}/login`, {
+      const response = await fetch(`${API}/api/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
