@@ -8,7 +8,7 @@ export default function Index() {
   const router = useRouter();
   useEffect(() => {
     const u = currentUser();
-    router.replace(u ? homeFor(u.role) : "/login");
+    router.replace(u ? homeFor(u.role) : "/admin/login");
   }, [router]);
   return null;
 }

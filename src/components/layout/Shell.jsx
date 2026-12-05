@@ -14,7 +14,6 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui";
 import { logout } from "@/lib/auth";
 import { NOTIFICATIONS } from "@/lib/data";
-import { API_URL } from "@/lib/api";
 
 export function Shell({
   user,
@@ -31,7 +30,6 @@ export function Shell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const unreadNotifs = NOTIFICATIONS.filter((n) => !n.read).length;
-  const API = API_URL;
 
   const isChatRoute =
     pathname.endsWith("/chats") ||
@@ -47,7 +45,7 @@ export function Shell({
       setLogoutError(result.error);
       return;
     }
-    router.replace("/login");
+    router.replace(area === "Employee" ? "/employee/login" : "/admin/login");
   };
 
   return (

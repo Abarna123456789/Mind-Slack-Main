@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { API_URL } from "./api";
 import { DEMO_USERS } from "./data";
 
 const SESSION_KEY = "mc_session";
@@ -143,7 +142,6 @@ export function requestPasswordReset(email) {
   const users = allUsers();
   const companyId = user.companyId || "mindcarve-demo";
   const admin = users.find((u) => u.role === "admin" && (u.companyId || "mindcarve-demo") === companyId);
-  const API = API_URL;
   if (!admin) return { ok: false, error: "No administrator is assigned to this employee account." };
 
   const requests = passwordResetRequests();
@@ -183,27 +181,33 @@ export function approvePasswordReset(requestId, password) {
 
 export async function logout() {
   const accessToken = sessionStorage.getItem(API_TOKEN_KEY);
+  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
   if (accessToken) {
+    if (!apiUrl) {
+      return { ok: false, error: "NEXT_PUBLIC_API_URL is not configured in .env.local." };
+    }
     try {
-      const response = await fetch(`${API_URL}/logout`, {
+      const response = await fetch(`${apiUrl}/logout`, {
         method: "POST",
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
       });
-      const responseText = await response.text();
-      let data = {};
-      if (responseText) {
-        try {
-          data = JSON.parse(responseText);
-        } catch {
-          data = { message: responseText };
+      if (response.status !== 204) {
+        const responseText = await response.text();
+        let data = {};
+        if (responseText) {
+          try {
+            data = JSON.parse(responseText);
+          } catch {
+            data = { message: responseText };
+          }
         }
-      }
 
-      if (!response.ok) {
-        return { ok: false, error: data.message || `Logout failed (${response.status}).` };
+        if (!response.ok) {
+          return { ok: false, error: data.message || `Logout failed (${response.status}).` };
+        }
       }
     } catch (error) {
       return {
@@ -239,7 +243,7 @@ export function useGuard(area) {
   useEffect(() => {
     const u = currentUser();
     if (!u) {
-      router.replace("/login");
+      router.replace(area === "employee" ? "/employee/login" : "/admin/login");
       return;
     }
     const isAdminSide = u.role === "admin" || u.role === "manager";
