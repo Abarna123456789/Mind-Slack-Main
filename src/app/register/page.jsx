@@ -16,6 +16,7 @@ export default function RegisterPage() {
   const [done, setDone] = useState(false);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const API = process.env.NEXT_PUBLIC_API_URL;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,7 +33,7 @@ export default function RegisterPage() {
     if (Object.keys(er).length) return;
 
     try {
-      const response = await fetch("/api/register-admin", {
+      const response = await fetch(`${API}/register-admin`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

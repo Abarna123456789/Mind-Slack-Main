@@ -142,6 +142,7 @@ export function requestPasswordReset(email) {
   const users = allUsers();
   const companyId = user.companyId || "mindcarve-demo";
   const admin = users.find((u) => u.role === "admin" && (u.companyId || "mindcarve-demo") === companyId);
+  const API = process.env.NEXT_PUBLIC_API_URL;
   if (!admin) return { ok: false, error: "No administrator is assigned to this employee account." };
 
   const requests = passwordResetRequests();
@@ -183,7 +184,7 @@ export async function logout() {
   const accessToken = sessionStorage.getItem(API_TOKEN_KEY);
   if (accessToken) {
     try {
-      const response = await fetch("/api/logout", {
+      const response = await fetch(`${API}/logout`, {
         method: "POST",
         headers: {
           Accept: "application/json",
