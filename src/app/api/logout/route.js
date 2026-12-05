@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
-  const apiUrl = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL;
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   const authorization = request.headers.get("authorization");
 
   if (!apiUrl) {
@@ -16,7 +16,7 @@ export async function POST(request) {
   }
 
   try {
-    const response = await fetch(`${apiUrl.replace(/\/$/, "")}/logout`, {
+    const response = await fetch(`${apiUrl}/logout`, {
       method: "POST",
       headers: {
         Accept: "application/json",

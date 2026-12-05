@@ -185,7 +185,7 @@ export async function logout() {
   const accessToken = sessionStorage.getItem(API_TOKEN_KEY);
   if (accessToken) {
     try {
-      const response = await fetch(`${API}/api/logout`, {
+      const response = await fetch(`${API_URL}/logout`, {
         method: "POST",
         headers: {
           Accept: "application/json",
