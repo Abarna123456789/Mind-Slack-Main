@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
-  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-  if (!apiUrl) {
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
+  if (!API_URL) {
     return NextResponse.json(
       { message: "NEXT_PUBLIC_API_URL is not configured in .env.local." },
       { status: 500 }
@@ -10,7 +10,7 @@ export async function POST(request) {
   }
 
   try {
-    const response = await fetch(`${apiUrl}/login`, {
+    const response = await fetch(`${API_URL}/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
