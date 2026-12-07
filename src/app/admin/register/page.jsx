@@ -16,7 +16,7 @@ export default function RegisterPage() {
   const [done, setDone] = useState(false);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -31,13 +31,13 @@ export default function RegisterPage() {
     if (f.password !== f.confirm) er.confirm = "Passwords do not match.";
     setErrors(er);
     if (Object.keys(er).length) return;
-    if (!apiUrl) {
+    if (!API_URL) {
       setErrors({ form: "NEXT_PUBLIC_API_URL is not configured in .env.local." });
       return;
     }
 
     try {
-      const response = await fetch(`${apiUrl}/register-admin`, {
+      const response = await fetch(`${API_URL}/register-admin`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

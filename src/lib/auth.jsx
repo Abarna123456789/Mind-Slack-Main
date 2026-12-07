@@ -181,13 +181,13 @@ export function approvePasswordReset(requestId, password) {
 
 export async function logout() {
   const accessToken = sessionStorage.getItem(API_TOKEN_KEY);
-  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+  const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
   if (accessToken) {
-    if (!apiUrl) {
+    if (!API_URL) {
       return { ok: false, error: "NEXT_PUBLIC_API_URL is not configured in .env.local." };
     }
     try {
-      const response = await fetch(`${apiUrl}/logout`, {
+      const response = await fetch(`${API_URL}/logout`, {
         method: "POST",
         headers: {
           Accept: "application/json",
