@@ -22,16 +22,14 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const current = TABS.find((t) => t.key === tab);
-  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
   const submit = async (e) => {
     e.preventDefault();
     if (!id.trim() || !pw) return setError("Please enter your email/username and password.");
-    if (!apiUrl) return setError("NEXT_PUBLIC_API_URL is not configured in .env.local.");
     setError("");
 
     try {
-      const response = await fetch(`${apiUrl}/login`, {
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

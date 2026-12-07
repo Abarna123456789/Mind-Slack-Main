@@ -88,7 +88,7 @@ export default function RegisterPage() {
         <div className="card animate-scale-in p-6 text-center">
           <CheckCircle2 size={48} className="mx-auto text-brand-primary" />
           <p className="mt-4 text-sm text-brand-muted">You are the administrator for {f.workspace_name}. Sign in to add employees to your company.</p>
-          <Link href="/login" className="btn-primary mt-6 w-full">Back to login</Link>
+          <Link href="/admin/login" className="btn-primary mt-6 w-full">Back to login</Link>
         </div>
       </AuthShell>
     );
