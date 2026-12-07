@@ -22,7 +22,6 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const current = TABS.find((t) => t.key === tab);
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -30,7 +29,7 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/login`, {
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
