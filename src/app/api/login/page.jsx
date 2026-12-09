@@ -47,7 +47,7 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const csrfResponse = await fetch("/api/auth/csrf-cookie", {
+      const csrfResponse = await fetch(`${API_BASE_URL}/auth/csrf-cookie`, {
         method: "GET",
         headers: { Accept: "application/json" },
         credentials: "same-origin",
