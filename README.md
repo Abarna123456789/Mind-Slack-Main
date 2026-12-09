@@ -24,10 +24,8 @@ Note: demo accounts such as Vignesh S are already pending approval.
 
 ## Notes
 
-- The login flow is integrated with the Laravel backend. Set `NEXT_PUBLIC_API_URL` to its API base URL (for example, `https://api.example.com/api`).
-- Login uses same-origin Next.js routes to fetch Laravel's `/sanctum/csrf-cookie` and submit `/login`; the proxy forwards session/XSRF cookies and the frontend origin. Browser CORS is therefore not needed for this login flow.
-- Configure Laravel Sanctum's `SANCTUM_STATEFUL_DOMAINS` to include each frontend host, including local development and the deployed Vercel domain. If the browser calls Laravel directly elsewhere, configure Laravel CORS for the exact frontend origins with credentials enabled.
-- Flow starts at `/login` and opens `/admin/dashboard` (for Admin / Manager) or `/employee/dashboard` (for Employee).
+- This folder is **frontend only** (no backend or API layer is included; backend will be built separately in **Laravel**).
+- Flow starts at `/login` and opens `/admin/dashboard` (for Admin / Manager) or `/employee/dashboard` (for Employee) using demo UI data from `src/lib/data.ts`.
 - Full role and module guide: `docs/MINDCARVE_CONNECT_GUIDE.md`.
 - Admin area: `src/app/admin`, `src/components/admin`. Employee area: `src/app/employee`, `src/components/employee`.
 - Shared, permission-driven features: `src/components/features`.

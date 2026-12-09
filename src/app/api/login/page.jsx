@@ -13,24 +13,6 @@ const TABS = [
   { key: "employee", label: "Employee", icon: Briefcase, demo: { id: "employee@mindcarve.com", pw: "employee123" } },
 ];
 
-async function readResponseData(response) {
-  const responseText = await response.text();
-  if (!responseText) return {};
-
-  try {
-    return JSON.parse(responseText);
-  } catch {
-    const isHtml =
-      response.headers.get("content-type")?.includes("text/html") ||
-      responseText.trimStart().toLowerCase().startsWith("<!doctype html");
-    return {
-      message: isHtml
-        ? `The authentication service returned a web page (${response.status}). Check the API route configuration.`
-        : responseText,
-    };
-  }
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const [tab, setTab] = useState("admin");
@@ -39,7 +21,7 @@ export default function LoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const current = TABS.find((t) => t.key === tab);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -47,32 +29,34 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const csrfResponse = await fetch(`api/auth/csrf-cookie`, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      const csrfData = await readResponseData(csrfResponse);
-      if (!csrfResponse.ok) {
-        setError(csrfData.message || `Could not initialize secure login (${csrfResponse.status}).`);
-        return;
-      }
-
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      const response = await fetch(`${API_URL}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        credentials: "same-origin",
         body: JSON.stringify({
           login_id: id.trim(),
           password: pw,
           role: tab,
         }),
       });
-      const data = await readResponseData(response);
+      const responseText = await response.text();
+      let data = {};
+      if (responseText) {
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          const isHtml =
+            response.headers.get("content-type")?.includes("text/html") ||
+            responseText.trimStart().toLowerCase().startsWith("<!doctype html");
+          data = {
+            message: isHtml
+              ? `The authentication service returned a web page (${response.status}). Check the API route configuration.`
+              : responseText,
+          };
+        }
+      }
 
       if (!response.ok) {
         const validationError = data.errors && Object.values(data.errors).flat()[0];
