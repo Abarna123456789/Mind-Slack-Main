@@ -13,6 +13,24 @@ const TABS = [
   { key: "employee", label: "Employee", icon: Briefcase, demo: { id: "employee@mindcarve.com", pw: "employee123" } },
 ];
 
+async function readResponseData(response) {
+  const responseText = await response.text();
+  if (!responseText) return {};
+
+  try {
+    return JSON.parse(responseText);
+  } catch {
+    const isHtml =
+      response.headers.get("content-type")?.includes("text/html") ||
+      responseText.trimStart().toLowerCase().startsWith("<!doctype html");
+    return {
+      message: isHtml
+        ? `The authentication service returned a web page (${response.status}). Check the API route configuration.`
+        : responseText,
+    };
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [tab, setTab] = useState("admin");
@@ -20,9 +38,8 @@ export default function LoginPage() {
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
-
   const current = TABS.find((t) => t.key === tab);
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -30,27 +47,32 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/login`, {
+      const csrfResponse = await fetch("/api/auth/csrf-cookie", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const csrfData = await readResponseData(csrfResponse);
+      if (!csrfResponse.ok) {
+        setError(csrfData.message || `Could not initialize secure login (${csrfResponse.status}).`);
+        return;
+      }
+
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
+        credentials: "same-origin",
         body: JSON.stringify({
           login_id: id.trim(),
           password: pw,
           role: tab,
         }),
       });
-      const responseText = await response.text();
-      let data = {};
-      if (responseText) {
-        try {
-          data = JSON.parse(responseText);
-        } catch {
-          data = { message: responseText };
-        }
-      }
+      const data = await readResponseData(response);
 
       if (!response.ok) {
         const validationError = data.errors && Object.values(data.errors).flat()[0];
@@ -133,7 +155,7 @@ export default function LoginPage() {
         </Field>
         {error && <div className="animate-fade-up rounded-xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-700">{error}</div>}
         <div className="flex justify-end">
-          <Link href="/employee/forgot-password" className="text-sm font-semibold text-brand-primary underline decoration-brand-primary/40 decoration-2 underline-offset-4 transition hover:decoration-brand-primary">
+          <Link href="/api/forgot-password" className="text-sm font-semibold text-brand-primary underline decoration-brand-primary/40 decoration-2 underline-offset-4 transition hover:decoration-brand-primary">
             Forgot password?
           </Link>
         </div>
@@ -145,7 +167,7 @@ export default function LoginPage() {
         {tab === "admin" ? (
           <p>
             New admin?{" "}
-            <Link href="/admin/register" className="font-semibold text-brand-primary underline decoration-brand-primary/40 decoration-2 underline-offset-4 transition hover:decoration-brand-primary">
+            <Link href="/api/register" className="font-semibold text-brand-primary underline decoration-brand-primary/40 decoration-2 underline-offset-4 transition hover:decoration-brand-primary">
               Create an admin account
             </Link>
           </p>

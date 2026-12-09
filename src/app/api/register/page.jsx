@@ -14,9 +14,9 @@ export default function RegisterPage() {
   const [show, setShow] = useState(false);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -31,13 +31,9 @@ export default function RegisterPage() {
     if (f.password !== f.confirm) er.confirm = "Passwords do not match.";
     setErrors(er);
     if (Object.keys(er).length) return;
-    if (!API_URL) {
-      setErrors({ form: "NEXT_PUBLIC_API_URL is not configured in .env.local." });
-      return;
-    }
 
     try {
-      const response = await fetch(`${API_URL}/register-admin`, {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -64,7 +60,14 @@ export default function RegisterPage() {
         try {
           data = JSON.parse(responseText);
         } catch {
-          data = { message: responseText };
+          const isHtml =
+            response.headers.get("content-type")?.includes("text/html") ||
+            responseText.trimStart().toLowerCase().startsWith("<!doctype html");
+          data = {
+            message: isHtml
+              ? `The authentication service returned a web page (${response.status}). Check the API route configuration.`
+              : responseText,
+          };
         }
       }
 
@@ -88,7 +91,7 @@ export default function RegisterPage() {
         <div className="card animate-scale-in p-6 text-center">
           <CheckCircle2 size={48} className="mx-auto text-brand-primary" />
           <p className="mt-4 text-sm text-brand-muted">You are the administrator for {f.workspace_name}. Sign in to add employees to your company.</p>
-          <Link href="/admin/login" className="btn-primary mt-6 w-full">Back to login</Link>
+          <Link href="/api/login" className="btn-primary mt-6 w-full">Back to login</Link>
         </div>
       </AuthShell>
     );
@@ -140,7 +143,7 @@ export default function RegisterPage() {
       </form>
       <p className="mt-6 text-center text-sm text-brand-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-brand-primary underline decoration-brand-primary/50 decoration-2 underline-offset-4">Log in</Link>
+        <Link href="/api/login" className="font-semibold text-brand-primary underline decoration-brand-primary/50 decoration-2 underline-offset-4">Log in</Link>
       </p>
     </AuthShell>
   );

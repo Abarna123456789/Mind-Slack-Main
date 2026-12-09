@@ -181,30 +181,33 @@ export function approvePasswordReset(requestId, password) {
 
 export async function logout() {
   const accessToken = sessionStorage.getItem(API_TOKEN_KEY);
-  const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
   if (accessToken) {
-    if (!API_URL) {
-      return { ok: false, error: "NEXT_PUBLIC_API_URL is not configured in .env.local." };
-    }
     try {
-      const response = await fetch(`${API_URL}/logout`, {
+      const response = await fetch("/api/auth/logout", {
         method: "POST",
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
       });
-      if (response.status !== 204) {
-        const responseText = await response.text();
-        let data = {};
-        if (responseText) {
-          try {
-            data = JSON.parse(responseText);
-          } catch {
-            data = { message: responseText };
-          }
+      const responseText = await response.text();
+      let data = {};
+      if (responseText) {
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          const isHtml =
+            response.headers.get("content-type")?.includes("text/html") ||
+            responseText.trimStart().toLowerCase().startsWith("<!doctype html");
+          data = {
+            message: isHtml
+              ? `The authentication service returned a web page (${response.status}). Check the API route configuration.`
+              : responseText,
+          };
         }
+      }
 
+      if (response.status !== 204) {
         if (!response.ok) {
           return { ok: false, error: data.message || `Logout failed (${response.status}).` };
         }
@@ -243,7 +246,7 @@ export function useGuard(area) {
   useEffect(() => {
     const u = currentUser();
     if (!u) {
-      router.replace(area === "employee" ? "/employee/login" : "/admin/login");
+      router.replace("/api/login");
       return;
     }
     const isAdminSide = u.role === "admin" || u.role === "manager";

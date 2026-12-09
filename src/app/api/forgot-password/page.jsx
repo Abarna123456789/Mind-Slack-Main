@@ -12,6 +12,7 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const submit = (e) => {
     e.preventDefault();
@@ -45,7 +46,7 @@ export default function ForgotPasswordPage() {
           <button className="btn-primary w-full !py-3">Request approval</button>
         </form>
       )}
-      <Link href="/employee/login" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand-primary">
+      <Link href="/api/login" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand-primary">
         <ArrowLeft size={16} /> Back to login
       </Link>
     </AuthShell>

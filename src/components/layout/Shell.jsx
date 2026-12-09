@@ -45,7 +45,7 @@ export function Shell({
       setLogoutError(result.error);
       return;
     }
-    router.replace(area === "Employee" ? "/employee/login" : "/admin/login");
+    router.replace("/api/login");
   };
 
   return (
